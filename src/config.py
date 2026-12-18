@@ -16,7 +16,7 @@ class Settings:
     app_name: str = os.getenv("APP_NAME", "CustomerTech Retention Platform")
     app_env: str = os.getenv("APP_ENV", "development")
     app_host: str = os.getenv("APP_HOST", "0.0.0.0")
-    app_port: int = int(os.getenv("APP_PORT", "8000"))
+    app_port: int = int(os.getenv("PORT", os.getenv("APP_PORT", "8000")))
     log_level: str = os.getenv("LOG_LEVEL", "INFO")
 
     data_path: Path = Path(os.getenv("DATA_PATH", str(BASE_DIR / "data" / "customertech_churn.csv")))

@@ -108,6 +108,12 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 ### Development Mode (Hot Reload)
 Run FastAPI on port `8000` (`uvicorn app.main:app --reload`) and Vite dev server on port `5173` (`cd frontend && npm run dev`).
 
+### Free Cloud Deployment (Render Blueprint)
+
+Click below to deploy directly from GitHub using `render.yaml` (free tier, multi-stage Docker):
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/bikramjit-singh640/CustomerTechIndia)
+
 ### Container Deployment Reference (Docker)
 
 ```bash

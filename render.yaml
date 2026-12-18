@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: customertech-india
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: CHURN_HIGH_RISK_THRESHOLD
+        value: "0.65"
+      - key: CHURN_MEDIUM_RISK_THRESHOLD
+        value: "0.35"
+      - key: API_AUTH_SECRET
+        generateValue: true
