@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from src.config import settings
-from src.features import EXCLUDED_COLUMNS, TARGET_COLUMN, prepare_feature_matrix
+from src.features import EXCLUDED_COLUMNS, TARGET_COLUMN, encode_target, prepare_feature_matrix
 from src.storage import init_db
 
 client = TestClient(app)
@@ -133,12 +133,13 @@ def test_06_customers_filtered_pagination_and_audit_log() -> None:
 
 
 def test_07_leakage_columns_excluded_from_model_matrix() -> None:
-    """Verify feature pipeline excludes Customer_ID and target Churned before fitting."""
+    """Verify feature pipeline excludes Customer_ID/Churned and handles pandas string dtypes."""
     df = pd.read_csv(Path(settings.data_path))
     X = prepare_feature_matrix(df)
     for col in EXCLUDED_COLUMNS + [TARGET_COLUMN]:
         assert col not in X.columns
     assert len(X.columns) == 13
+    assert encode_target(pd.Series(["Yes", "No", "Yes"], dtype="string")).tolist() == [1, 0, 1]
 
 
 def test_08_batch_json_and_csv_scoring() -> None:

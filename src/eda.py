@@ -45,7 +45,9 @@ def run_eda(
 
     df = pd.read_csv(src_path)
     working_df = df.copy()
-    working_df["_churn_bin"] = (working_df["Churned"] == "Yes").astype(int)
+    working_df["_churn_bin"] = (
+        working_df["Churned"].astype(str).str.strip() == "Yes"
+    ).astype(int)
 
     total_customers = int(len(working_df))
     churned_customers = int(working_df["_churn_bin"].sum())

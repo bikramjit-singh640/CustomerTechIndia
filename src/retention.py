@@ -22,9 +22,7 @@ def _safe_float(val, default: float) -> float:
 
 
 def _safe_int(val, default: int) -> int:
-    if val in (None, ""):
-        return default
-    return int(float(val))
+    return int(_safe_float(val, float(default)))
 
 
 def recommend_retention_actions(customer: dict, probability: float) -> dict:

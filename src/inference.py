@@ -8,7 +8,7 @@ import joblib
 import pandas as pd
 
 from src.config import settings
-from src.features import MODEL_FEATURES
+from src.features import MODEL_FEATURES, prepare_feature_matrix
 from src.retention import recommend_retention_actions
 
 _MODEL_CACHE: dict | None = None
@@ -40,7 +40,7 @@ def predict_customer_churn(customer_payload: dict, model_path: Path | None = Non
     pipeline = bundle["pipeline"]
 
     row = {col: customer_payload.get(col) for col in MODEL_FEATURES}
-    input_df = pd.DataFrame([row])
+    input_df = prepare_feature_matrix(pd.DataFrame([row]))
 
     churn_prob = float(pipeline.predict_proba(input_df)[0][1])
     churn_prob_rounded = round(churn_prob, 4)
@@ -72,7 +72,7 @@ def predict_batch(customers: list[dict], model_path: Path | None = None) -> dict
     pipeline = bundle["pipeline"]
 
     rows = [{col: c.get(col) for col in MODEL_FEATURES} for c in customers]
-    input_df = pd.DataFrame(rows)
+    input_df = prepare_feature_matrix(pd.DataFrame(rows))
     probs = pipeline.predict_proba(input_df)[:, 1]
 
     scored = []

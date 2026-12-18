@@ -36,18 +36,26 @@ MODEL_FEATURES = NUMERIC_FEATURES + CATEGORICAL_FEATURES
 
 
 def prepare_feature_matrix(df: pd.DataFrame) -> pd.DataFrame:
-    """Return strictly allowed predictor columns, dropping Customer_ID and Churned."""
+    """Return strictly allowed predictor columns with pandas 2.x/3.x-safe dtypes."""
     missing_cols = [col for col in MODEL_FEATURES if col not in df.columns]
     if missing_cols:
         raise ValueError(f"Missing required model feature columns: {missing_cols}")
-    return df[MODEL_FEATURES].copy()
+    out = df[MODEL_FEATURES].copy()
+    for col in NUMERIC_FEATURES:
+        out[col] = pd.to_numeric(out[col], errors="coerce")
+    for col in CATEGORICAL_FEATURES:
+        out[col] = out[col].where(out[col].notna(), None).astype(object)
+    return out
 
 
 def encode_target(series: pd.Series) -> pd.Series:
-    """Convert Yes/No target values to binary 1/0 integers."""
-    if series.dtype == object:
-        return series.map({"Yes": 1, "No": 0}).astype(int)
-    return series.astype(int)
+    """Convert Yes/No target values safely across pandas 2.x and 3.x dtypes."""
+    if pd.api.types.is_numeric_dtype(series):
+        return series.astype(int)
+    mapped = series.astype(str).str.strip().map({"Yes": 1, "No": 0, "1": 1, "0": 0})
+    if mapped.isna().any():
+        raise ValueError("Unsupported target value in Churned column; expected Yes or No.")
+    return mapped.astype(int)
 
 
 def build_preprocessor() -> ColumnTransformer:
