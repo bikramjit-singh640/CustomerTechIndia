@@ -10,66 +10,60 @@ export function SimulatorScreen() {
   const applyPreset = (kind) => {
     if (kind === "high") {
       intents.replaceSimForm({
-        customer_id: "PRESET-HIGH",
-        contract_type: "Month-to-Month",
-        subscription_tier: "Basic",
-        payment_method: "Manual Invoice",
-        auto_renewal: "No",
-        region: "North",
-        age_group: "26-35",
-        tenure_months: 2,
-        monthly_charges_inr: 650,
-        support_tickets_90d: 5,
-        avg_weekly_logins: 1.2,
-        days_since_last_login: 38,
+        Customer_ID: "PRESET-HIGH",
+        Age_Group: "26-35",
+        Region: "North",
+        Customer_Segment: "Retail",
+        Tenure_Months: 2,
+        Monthly_Spend_INR: 750,
+        Transactions_90D: 1,
+        Support_Tickets_90D: 5,
+        Avg_Response_Hours: 36.0,
+        Satisfaction_Score: 1,
+        App_Logins_30D: 2,
+        Days_Since_Last_Purchase: 48,
+        Discount_Usage_Pct: 55,
+        Payment_Failures_90D: 3,
       });
     } else {
       intents.replaceSimForm({
-        customer_id: "PRESET-LOYAL",
-        contract_type: "Two Year",
-        subscription_tier: "Premium",
-        payment_method: "Auto-Debit Card",
-        auto_renewal: "Yes",
-        region: "South",
-        age_group: "36-50",
-        tenure_months: 48,
-        monthly_charges_inr: 2450,
-        support_tickets_90d: 0,
-        avg_weekly_logins: 14.5,
-        days_since_last_login: 1,
+        Customer_ID: "PRESET-LOYAL",
+        Age_Group: "36-50",
+        Region: "South",
+        Customer_Segment: "Enterprise",
+        Tenure_Months: 48,
+        Monthly_Spend_INR: 7200,
+        Transactions_90D: 22,
+        Support_Tickets_90D: 0,
+        Avg_Response_Hours: 4.5,
+        Satisfaction_Score: 5,
+        App_Logins_30D: 38,
+        Days_Since_Last_Purchase: 3,
+        Discount_Usage_Pct: 8,
+        Payment_Failures_90D: 0,
       });
     }
   };
 
   const handleLoadSelect = (customerId) => {
-    const match = sampleProfiles.find((c) => c.customer_id === customerId);
-    if (match) {
-      intents.replaceSimForm({
-        customer_id: match.customer_id,
-        contract_type: match.contract_type,
-        subscription_tier: match.subscription_tier,
-        payment_method: match.payment_method,
-        auto_renewal: match.auto_renewal,
-        region: match.region,
-        age_group: match.age_group,
-        tenure_months: match.tenure_months,
-        monthly_charges_inr: match.monthly_charges_inr,
-        support_tickets_90d: match.support_tickets_90d,
-        avg_weekly_logins: match.avg_weekly_logins ?? 5.0,
-        days_since_last_login: match.days_since_last_login,
-      });
-    }
+    const match = sampleProfiles.find((c) => c.Customer_ID === customerId);
+    if (match) intents.loadIntoSimulator(match);
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     intents.submitPrediction({
       ...form,
-      tenure_months: Number(form.tenure_months),
-      monthly_charges_inr: Number(form.monthly_charges_inr),
-      support_tickets_90d: Number(form.support_tickets_90d),
-      avg_weekly_logins: Number(form.avg_weekly_logins),
-      days_since_last_login: Number(form.days_since_last_login),
+      Tenure_Months: Number(form.Tenure_Months),
+      Monthly_Spend_INR: Number(form.Monthly_Spend_INR),
+      Transactions_90D: Number(form.Transactions_90D),
+      Support_Tickets_90D: Number(form.Support_Tickets_90D),
+      Avg_Response_Hours: Number(form.Avg_Response_Hours),
+      Satisfaction_Score: Number(form.Satisfaction_Score),
+      App_Logins_30D: Number(form.App_Logins_30D),
+      Days_Since_Last_Purchase: Number(form.Days_Since_Last_Purchase),
+      Discount_Usage_Pct: Number(form.Discount_Usage_Pct),
+      Payment_Failures_90D: Number(form.Payment_Failures_90D),
     });
   };
 
@@ -86,7 +80,7 @@ export function SimulatorScreen() {
         <div className="card-head">
           <div>
             <div className="card-title">Customer Profile &amp; Risk Simulator</div>
-            <div className="card-sub">Submit any customer profile to score real-time churn probability</div>
+            <div className="card-sub">14 Data Dictionary predictor fields · Live ML inference</div>
           </div>
           <div style={{ display: "flex", gap: 6 }}>
             <button className="btn btn-outline btn-sm" type="button" onClick={() => applyPreset("high")}>
@@ -102,8 +96,8 @@ export function SimulatorScreen() {
           <select defaultValue="" onChange={(e) => handleLoadSelect(e.target.value)}>
             <option value="">-- Quick Load SQLite Account --</option>
             {sampleProfiles.map((c) => (
-              <option key={c.customer_id} value={c.customer_id}>
-                {c.customer_id} — {c.contract_type} | {c.subscription_tier} | {c.tenure_months}m
+              <option key={c.Customer_ID} value={c.Customer_ID}>
+                {c.Customer_ID} — {c.Customer_Segment} | {c.Region} | {c.Tenure_Months}m
               </option>
             ))}
           </select>
@@ -112,64 +106,66 @@ export function SimulatorScreen() {
         <form onSubmit={handleSubmit}>
           <div className="form-grid">
             <div className="field">
-              <label>Customer ID</label>
-              <input value={form.customer_id} onChange={(e) => intents.setSimField("customer_id", e.target.value)} />
+              <label>Customer_ID</label>
+              <input value={form.Customer_ID} onChange={(e) => intents.setSimField("Customer_ID", e.target.value)} />
             </div>
             <div className="field">
-              <label>Contract Type</label>
-              <select value={form.contract_type} onChange={(e) => intents.setSimField("contract_type", e.target.value)}>
-                <option>Month-to-Month</option><option>One Year</option><option>Two Year</option>
-              </select>
-            </div>
-            <div className="field">
-              <label>Subscription Tier</label>
-              <select value={form.subscription_tier} onChange={(e) => intents.setSimField("subscription_tier", e.target.value)}>
-                <option>Basic</option><option>Standard</option><option>Premium</option>
-              </select>
-            </div>
-            <div className="field">
-              <label>Payment Method</label>
-              <select value={form.payment_method} onChange={(e) => intents.setSimField("payment_method", e.target.value)}>
-                <option>UPI</option><option>Auto-Debit Card</option><option>Net Banking</option><option>Manual Invoice</option>
-              </select>
-            </div>
-            <div className="field">
-              <label>Auto Renewal</label>
-              <select value={form.auto_renewal} onChange={(e) => intents.setSimField("auto_renewal", e.target.value)}>
-                <option>No</option><option>Yes</option>
+              <label>Customer_Segment</label>
+              <select value={form.Customer_Segment} onChange={(e) => intents.setSimField("Customer_Segment", e.target.value)}>
+                <option>Retail</option><option>SMB</option><option>Enterprise</option>
               </select>
             </div>
             <div className="field">
               <label>Region</label>
-              <select value={form.region} onChange={(e) => intents.setSimField("region", e.target.value)}>
+              <select value={form.Region} onChange={(e) => intents.setSimField("Region", e.target.value)}>
                 <option>North</option><option>South</option><option>West</option><option>East</option>
               </select>
             </div>
             <div className="field">
-              <label>Age Group</label>
-              <select value={form.age_group} onChange={(e) => intents.setSimField("age_group", e.target.value)}>
+              <label>Age_Group</label>
+              <select value={form.Age_Group} onChange={(e) => intents.setSimField("Age_Group", e.target.value)}>
                 <option>18-25</option><option>26-35</option><option>36-50</option><option>51+</option>
               </select>
             </div>
             <div className="field">
-              <label>Tenure (Months)</label>
-              <input type="number" min="0" max="120" value={form.tenure_months} onChange={(e) => intents.setSimField("tenure_months", e.target.value)} required />
+              <label>Tenure_Months</label>
+              <input type="number" min="0" max="120" value={form.Tenure_Months} onChange={(e) => intents.setSimField("Tenure_Months", e.target.value)} required />
             </div>
             <div className="field">
-              <label>Monthly Charges (INR)</label>
-              <input type="number" step="0.01" min="1" value={form.monthly_charges_inr} onChange={(e) => intents.setSimField("monthly_charges_inr", e.target.value)} required />
+              <label>Monthly_Spend_INR</label>
+              <input type="number" step="0.01" min="1" value={form.Monthly_Spend_INR} onChange={(e) => intents.setSimField("Monthly_Spend_INR", e.target.value)} required />
             </div>
             <div className="field">
-              <label>Support Tickets (90d)</label>
-              <input type="number" min="0" max="50" value={form.support_tickets_90d} onChange={(e) => intents.setSimField("support_tickets_90d", e.target.value)} required />
+              <label>Transactions_90D</label>
+              <input type="number" min="0" max="500" value={form.Transactions_90D} onChange={(e) => intents.setSimField("Transactions_90D", e.target.value)} required />
             </div>
             <div className="field">
-              <label>Avg Weekly Logins</label>
-              <input type="number" step="0.1" min="0" max="100" value={form.avg_weekly_logins} onChange={(e) => intents.setSimField("avg_weekly_logins", e.target.value)} required />
+              <label>Support_Tickets_90D</label>
+              <input type="number" min="0" max="100" value={form.Support_Tickets_90D} onChange={(e) => intents.setSimField("Support_Tickets_90D", e.target.value)} required />
             </div>
             <div className="field">
-              <label>Days Since Last Login</label>
-              <input type="number" min="0" max="365" value={form.days_since_last_login} onChange={(e) => intents.setSimField("days_since_last_login", e.target.value)} required />
+              <label>Avg_Response_Hours</label>
+              <input type="number" step="0.1" min="0" max="240" value={form.Avg_Response_Hours} onChange={(e) => intents.setSimField("Avg_Response_Hours", e.target.value)} required />
+            </div>
+            <div className="field">
+              <label>Satisfaction_Score (1–5)</label>
+              <input type="number" min="1" max="5" step="1" value={form.Satisfaction_Score} onChange={(e) => intents.setSimField("Satisfaction_Score", e.target.value)} required />
+            </div>
+            <div className="field">
+              <label>App_Logins_30D</label>
+              <input type="number" min="0" max="500" value={form.App_Logins_30D} onChange={(e) => intents.setSimField("App_Logins_30D", e.target.value)} required />
+            </div>
+            <div className="field">
+              <label>Days_Since_Last_Purchase</label>
+              <input type="number" min="0" max="365" value={form.Days_Since_Last_Purchase} onChange={(e) => intents.setSimField("Days_Since_Last_Purchase", e.target.value)} required />
+            </div>
+            <div className="field">
+              <label>Discount_Usage_Pct (%)</label>
+              <input type="number" step="0.1" min="0" max="100" value={form.Discount_Usage_Pct} onChange={(e) => intents.setSimField("Discount_Usage_Pct", e.target.value)} required />
+            </div>
+            <div className="field">
+              <label>Payment_Failures_90D</label>
+              <input type="number" min="0" max="50" value={form.Payment_Failures_90D} onChange={(e) => intents.setSimField("Payment_Failures_90D", e.target.value)} required />
             </div>
           </div>
 
@@ -203,9 +199,10 @@ export function SimulatorScreen() {
             <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap", marginBottom: 14 }}>
               <GaugeRing percentage={result.churn_probability_pct} label="Churn Prob" color={tierColor} size={126} />
               <div>
-                <div style={{ fontSize: "1.1rem", fontWeight: 800 }}>{result.customer_id}</div>
+                <div style={{ fontSize: "1.1rem", fontWeight: 800 }}>{result.Customer_ID}</div>
                 <div style={{ margin: "5px 0" }}>
-                  <StatusPill variant={result.risk_tier}>{result.risk_tier} Risk</StatusPill>
+                  <StatusPill variant={result.risk_tier}>{result.risk_tier} Risk</StatusPill>{" "}
+                  <StatusPill variant="Info">Predicted: {result.predicted_churn}</StatusPill>
                 </div>
                 <div className="card-sub">Model: {result.model_name} · Audit Log #{result.log_id}</div>
               </div>
@@ -227,7 +224,7 @@ export function SimulatorScreen() {
               style={{ marginTop: 14 }}
               onClick={() =>
                 intents.createCampaign({
-                  customer_id: result.customer_id,
+                  customer_id: result.Customer_ID,
                   playbook_title: result.recommended_actions[0],
                   risk_tier: result.risk_tier,
                   churn_probability: result.churn_probability,

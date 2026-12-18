@@ -31,7 +31,7 @@ export function OverviewScreen() {
         <KpiCard
           label="Monthly Revenue at Risk"
           value={`₹${Math.round(eda.monthly_revenue_at_risk_inr).toLocaleString("en-IN")}`}
-          note={`Avg monthly bill: ₹${eda.avg_monthly_charges_inr}`}
+          note={`Avg spend: ₹${eda.avg_monthly_spend_inr}`}
         />
         <KpiCard
           label="Active Classifier"
@@ -44,15 +44,15 @@ export function OverviewScreen() {
         <div className="card">
           <div className="card-head">
             <div>
-              <div className="card-title">High-Risk Segment Concentration</div>
-              <div className="card-sub">Contract flexibility and early tenure dominate churn variance</div>
+              <div className="card-title">High-Risk Segment &amp; Tenure Concentration</div>
+              <div className="card-sub">Retail segment and early-tenure customers dominate churn exposure</div>
             </div>
             <button className="btn btn-outline btn-sm" onClick={() => intents.navigate("eda")}>
               Explore 7 Dimensions →
             </button>
           </div>
-          <div className="card-sub" style={{ fontWeight: 700, marginBottom: 6 }}>CONTRACT TYPE</div>
-          <SegmentBars items={eda.segments.contract_type} />
+          <div className="card-sub" style={{ fontWeight: 700, marginBottom: 6 }}>CUSTOMER SEGMENT</div>
+          <SegmentBars items={eda.segments.customer_segment} />
           <div className="card-sub" style={{ fontWeight: 700, margin: "12px 0 6px" }}>TENURE BAND</div>
           <SegmentBars items={eda.segments.tenure_band} />
         </div>
@@ -61,7 +61,7 @@ export function OverviewScreen() {
           <div className="card-head">
             <div>
               <div className="card-title">Portfolio Churn Split</div>
-              <div className="card-sub">Churned vs retained distribution across 1,500 records</div>
+              <div className="card-sub">Churned (Yes) vs Retained (No) across 1,500 accounts</div>
             </div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
@@ -94,8 +94,8 @@ export function OverviewScreen() {
       <div className="card">
         <div className="card-head">
           <div>
-            <div className="card-title">Priority Watchlist — Month-to-Month Churned Accounts</div>
-            <div className="card-sub">Inspect full 360° telemetry or simulate retention offers directly</div>
+            <div className="card-title">Priority Watchlist — Retail Churned Accounts</div>
+            <div className="card-sub">Inspect full 360° Data Dictionary telemetry or simulate retention offers</div>
           </div>
           <button className="btn btn-outline btn-sm" onClick={() => intents.navigate("customers")}>
             Browse All 1,500 →
@@ -106,28 +106,30 @@ export function OverviewScreen() {
             <thead>
               <tr>
                 <th>Customer ID</th>
-                <th>Contract</th>
-                <th>Tier</th>
+                <th>Segment</th>
+                <th>Region</th>
                 <th>Tenure</th>
-                <th>Monthly INR</th>
-                <th>Tickets (90d)</th>
+                <th>Spend INR</th>
+                <th>Tickets</th>
+                <th>Satisfaction</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {model.watchlist.map((c) => (
-                <tr key={c.customer_id}>
-                  <td><strong>{c.customer_id}</strong></td>
-                  <td>{c.contract_type}</td>
-                  <td>{c.subscription_tier}</td>
-                  <td>{c.tenure_months}m</td>
-                  <td>₹{c.monthly_charges_inr.toFixed(0)}</td>
-                  <td>{c.support_tickets_90d}</td>
-                  <td>
+                <tr key={c.Customer_ID}>
+                  <td className="nowrap"><strong>{c.Customer_ID}</strong></td>
+                  <td>{c.Customer_Segment}</td>
+                  <td>{c.Region}</td>
+                  <td>{c.Tenure_Months}m</td>
+                  <td>₹{c.Monthly_Spend_INR.toFixed(0)}</td>
+                  <td>{c.Support_Tickets_90D}</td>
+                  <td>{c.Satisfaction_Score ?? "N/A"} / 5</td>
+                  <td className="nowrap">
                     <div style={{ display: "flex", gap: 6 }}>
                       <button
                         className="btn btn-outline btn-sm"
-                        onClick={() => intents.openCustomerDrawer(c.customer_id)}
+                        onClick={() => intents.openCustomerDrawer(c.Customer_ID)}
                       >
                         360° View
                       </button>

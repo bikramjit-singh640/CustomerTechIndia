@@ -46,7 +46,8 @@ export function ArchitectureScreen() {
                   <code>{col}</code>: <strong>{cnt}</strong> missing ({((cnt / eda.total_customers) * 100).toFixed(2)}%) → Median imputed
                 </li>
               ))}
-              <li>Excluded Fields (Leakage Prevention): <code>customer_id</code> &amp; <code>exit_survey_sent</code></li>
+              <li>Excluded Field (Identifier Protection): <code>Customer_ID</code> dropped prior to modelling</li>
+              <li>Target Mapping: <code>Churned</code> (<code>Yes</code>/<code>No</code> → <code>1</code>/<code>0</code>)</li>
               <li>Train/Test Preprocessing: 80/20 Stratified split BEFORE fitting <code>ColumnTransformer</code></li>
             </ul>
           )}

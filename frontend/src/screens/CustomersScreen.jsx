@@ -13,7 +13,7 @@ export function CustomersScreen() {
       <div className="card-head">
         <div>
           <div className="card-title">Customer Intelligence Directory (SQLite)</div>
-          <div className="card-sub">{totalMatching.toLocaleString("en-IN")} matching accounts</div>
+          <div className="card-sub">{totalMatching.toLocaleString("en-IN")} matching accounts · 15-Column Data Dictionary</div>
         </div>
       </div>
 
@@ -21,25 +21,16 @@ export function CustomersScreen() {
         <input
           value={filters.search}
           onChange={(e) => intents.updateDirectoryFilter({ search: e.target.value })}
-          placeholder="Search Customer ID (CTI-10025) or payment..."
+          placeholder="Search Customer_ID (CTI-10025) or segment..."
         />
         <select
-          value={filters.contract_type}
-          onChange={(e) => intents.updateDirectoryFilter({ contract_type: e.target.value })}
+          value={filters.customer_segment}
+          onChange={(e) => intents.updateDirectoryFilter({ customer_segment: e.target.value })}
         >
-          <option value="">All Contracts</option>
-          <option>Month-to-Month</option>
-          <option>One Year</option>
-          <option>Two Year</option>
-        </select>
-        <select
-          value={filters.subscription_tier}
-          onChange={(e) => intents.updateDirectoryFilter({ subscription_tier: e.target.value })}
-        >
-          <option value="">All Tiers</option>
-          <option>Basic</option>
-          <option>Standard</option>
-          <option>Premium</option>
+          <option value="">All Segments</option>
+          <option>Retail</option>
+          <option>SMB</option>
+          <option>Enterprise</option>
         </select>
         <select
           value={filters.region}
@@ -52,12 +43,22 @@ export function CustomersScreen() {
           <option>East</option>
         </select>
         <select
+          value={filters.age_group}
+          onChange={(e) => intents.updateDirectoryFilter({ age_group: e.target.value })}
+        >
+          <option value="">All Age Groups</option>
+          <option>18-25</option>
+          <option>26-35</option>
+          <option>36-50</option>
+          <option>51+</option>
+        </select>
+        <select
           value={filters.churned}
           onChange={(e) => intents.updateDirectoryFilter({ churned: e.target.value })}
         >
           <option value="">All Status</option>
-          <option value="1">Churned (1)</option>
-          <option value="0">Retained (0)</option>
+          <option value="Yes">Churned (Yes)</option>
+          <option value="No">Retained (No)</option>
         </select>
       </div>
 
@@ -65,41 +66,41 @@ export function CustomersScreen() {
         <table>
           <thead>
             <tr>
-              <th>ID</th>
+              <th>Customer_ID</th>
+              <th>Segment</th>
               <th>Region</th>
-              <th>Tier</th>
-              <th>Contract</th>
               <th>Tenure</th>
-              <th>Payment</th>
-              <th>Monthly INR</th>
+              <th>Spend INR</th>
               <th>Tickets</th>
-              <th>Logins/wk</th>
-              <th>Status</th>
+              <th>Sat.</th>
+              <th>Logins/30d</th>
+              <th>Pay Fail</th>
+              <th>Churned</th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((c) => (
-              <tr key={c.customer_id}>
-                <td><strong>{c.customer_id}</strong></td>
-                <td>{c.region}</td>
-                <td>{c.subscription_tier}</td>
-                <td>{c.contract_type}</td>
-                <td>{c.tenure_months}m</td>
-                <td>{c.payment_method}</td>
-                <td>₹{c.monthly_charges_inr.toFixed(0)}</td>
-                <td>{c.support_tickets_90d}</td>
-                <td>{c.avg_weekly_logins ?? "N/A"}</td>
+              <tr key={c.Customer_ID}>
+                <td className="nowrap"><strong>{c.Customer_ID}</strong></td>
+                <td>{c.Customer_Segment}</td>
+                <td>{c.Region}</td>
+                <td>{c.Tenure_Months}m</td>
+                <td>₹{c.Monthly_Spend_INR.toFixed(0)}</td>
+                <td>{c.Support_Tickets_90D}</td>
+                <td>{c.Satisfaction_Score ?? "N/A"}</td>
+                <td>{c.App_Logins_30D}</td>
+                <td>{c.Payment_Failures_90D}</td>
                 <td>
-                  <StatusPill variant={c.churned === 1 ? "High" : "Low"}>
-                    {c.churned === 1 ? "Churned" : "Retained"}
+                  <StatusPill variant={c.Churned === "Yes" ? "High" : "Low"}>
+                    {c.Churned}
                   </StatusPill>
                 </td>
-                <td>
+                <td className="nowrap">
                   <div style={{ display: "flex", gap: 6 }}>
                     <button
                       className="btn btn-outline btn-sm"
-                      onClick={() => intents.openCustomerDrawer(c.customer_id)}
+                      onClick={() => intents.openCustomerDrawer(c.Customer_ID)}
                     >
                       360° View
                     </button>

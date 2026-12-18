@@ -16,4 +16,4 @@ tests/test_platform.py::test_08_batch_json_and_csv_scoring PASSED        [ 80%]
 tests/test_platform.py::test_09_retention_campaigns_workflow_crud PASSED [ 90%]
 tests/test_platform.py::test_10_ops_status_masks_secrets_and_serves_ui PASSED [100%]
 
-============================== 10 passed in 1.74s ==============================
+============================== 10 passed in 3.96s ==============================

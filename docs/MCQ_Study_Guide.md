@@ -13,16 +13,16 @@
 - **Retention Rate:** `100% - Churn Rate (%)`.
 - **KPI vs Metric:** A **KPI** (Key Performance Indicator) directly tracks a strategic business goal (e.g., Monthly Churn Rate, Revenue at Risk), whereas a metric can be any operational count.
 - **Correlation vs Causation:** Two correlated variables (e.g., high support tickets and high churn) move together, which does **not** automatically prove one caused the other without controlled experiments or domain validation.
-- **Segment Analysis:** Breaking aggregate metrics across segments (Contract Type, Tenure Band, Payment Method) exposes hidden pockets of risk that overall averages hide (Simpson's paradox awareness).
+- **Segment Analysis:** Breaking aggregate metrics across segments (`Customer_Segment`, `Satisfaction_Score`, `Tenure_Months`, `Payment_Failures_90D`) exposes hidden pockets of risk that overall averages hide (Simpson's paradox awareness).
 - **Exploratory Data Analysis (EDA):** Performed *before* modelling to discover missing values, outliers, class imbalance, data types, and segment patterns.
 
 ---
 
 ## 2. Machine Learning Revision
 - **Supervised Binary Classification:** Predicting discrete churn labels (`0 = Retained`, `1 = Churned`) from labelled historical records.
-- **Data / Target Leakage:** Including variables unavailable at prediction time (e.g., `exit_survey_sent`, `account_termination_date`) or fitting scalers/encoders on the entire dataset *before* splitting train/test. Always split **first**, then fit `ColumnTransformer` on `X_train` only.
-- **Non-Predictive Identifiers:** Columns like `customer_id` must be dropped so the model does not memorise row IDs instead of learning generalisable patterns.
-- **Stratified Train-Test Split:** Preserves the original class proportion (e.g., ~29% churn in both train and test sets) when classes are imbalanced.
+- **Data / Target Leakage:** Including variables unavailable at prediction time (e.g., post-cancellation `exit_survey_sent` or `termination_reason`) or fitting scalers/encoders on the entire dataset *before* splitting train/test. Always split **first**, then fit `ColumnTransformer` on `X_train` only.
+- **Non-Predictive Identifiers:** Columns like `Customer_ID` must be dropped so the model does not memorise row IDs instead of learning generalisable patterns.
+- **Stratified Train-Test Split:** Preserves the original class proportion (e.g., `58.0%` churn in both train and test sets) across train/test partitions.
 - **Class Imbalance Handling:** Accuracy alone is misleading on imbalanced data (predicting everyone "Not Churned" can give >70% accuracy with 0% recall). Use `class_weight="balanced"`, **Recall**, **Precision**, **F1-Score**, and **ROC-AUC**.
 - **Confusion Matrix & Error Costs:**
   - **True Positive (TP):** Churned customer correctly flagged as churn.
@@ -46,14 +46,14 @@
   - *Non-Functional (NFR):* How well the system **performs/qualities** (e.g., latency `< 500ms`, security/no hardcoded secrets, maintainability, availability).
 - **Observable System Behaviour:** Requirements written as testable input -> processing -> verifiable output statements.
 - **Separation of Concerns / Layered Architecture:**
-  - *Presentation / UI Layer* (`index.html`) handles display & user input.
+  - *Presentation / UI Layer* (`frontend/src/` React 18 MVI) handles display & user input.
   - *API / Business Logic & ML Service* (`app/main.py`, `src/inference.py`, `src/retention.py`) handles schema validation, prediction, and retention rules.
   - *Persistence / Data Layer* (`src/storage.py`, SQLite DB, `.joblib` artefact) manages durable storage.
 - **REST API Boundaries & Status Codes:**
   - `GET` retrieves resources (`/health`, `/api/customers`, `/api/analytics`).
   - `POST` submits data for action/scoring (`/api/predict`).
   - `200 OK`, `404 Not Found`, `422 Unprocessable Entity` (validation failure), `503 Service Unavailable`.
-- **Testing:** Functional test cases always document **Test ID, Input, Expected Result, Actual Result, and Pass/Fail Status**, plus traceability to Requirement IDs (`FR-01`..`FR-05`).
+- **Testing:** Functional test cases always document **Test ID, Input, Expected Result, Actual Result, and Pass/Fail Status**, plus traceability to Requirement IDs (`FR-01`..`FR-03`, `NFR-01`..`NFR-02`).
 
 ---
 

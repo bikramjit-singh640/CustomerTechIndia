@@ -77,7 +77,7 @@ export function MviProvider({ children }) {
             apiClient.getHealth(),
             apiClient.getAnalytics(),
             apiClient.getCohorts(),
-            apiClient.getCustomers({ limit: 6, contract_type: "Month-to-Month", churned: 1 }),
+            apiClient.getCustomers({ limit: 6, customer_segment: "Retail", churned: "Yes" }),
             apiClient.getCustomers({ limit: 60 }),
             apiClient.getCampaigns(""),
             apiClient.getOpsStatus(),
@@ -138,23 +138,25 @@ export function MviProvider({ children }) {
       dispatch({
         type: IntentTypes.SIM_FORM_REPLACED,
         payload: {
-          customer_id: customer.customer_id,
-          contract_type: customer.contract_type,
-          subscription_tier: customer.subscription_tier,
-          payment_method: customer.payment_method,
-          auto_renewal: customer.auto_renewal,
-          region: customer.region,
-          age_group: customer.age_group,
-          tenure_months: customer.tenure_months,
-          monthly_charges_inr: customer.monthly_charges_inr,
-          support_tickets_90d: customer.support_tickets_90d,
-          avg_weekly_logins: customer.avg_weekly_logins ?? 5.0,
-          days_since_last_login: customer.days_since_last_login,
+          Customer_ID: customer.Customer_ID,
+          Age_Group: customer.Age_Group,
+          Region: customer.Region,
+          Customer_Segment: customer.Customer_Segment,
+          Tenure_Months: customer.Tenure_Months,
+          Monthly_Spend_INR: customer.Monthly_Spend_INR,
+          Transactions_90D: customer.Transactions_90D,
+          Support_Tickets_90D: customer.Support_Tickets_90D,
+          Avg_Response_Hours: customer.Avg_Response_Hours ?? 12.0,
+          Satisfaction_Score: customer.Satisfaction_Score ?? 3.0,
+          App_Logins_30D: customer.App_Logins_30D,
+          Days_Since_Last_Purchase: customer.Days_Since_Last_Purchase,
+          Discount_Usage_Pct: customer.Discount_Usage_Pct ?? 20.0,
+          Payment_Failures_90D: customer.Payment_Failures_90D,
         },
       });
       dispatch({ type: IntentTypes.DRAWER_CLOSED });
       dispatch({ type: IntentTypes.NAVIGATE, payload: "simulator" });
-      pushToast(`Loaded ${customer.customer_id} into Simulator`);
+      pushToast(`Loaded ${customer.Customer_ID} into Simulator`);
     },
     setSimField: (field, value) =>
       dispatch({ type: IntentTypes.SIM_FORM_CHANGED, payload: { field, value } }),
@@ -164,7 +166,7 @@ export function MviProvider({ children }) {
       try {
         const res = await apiClient.predictSingle(formPayload);
         dispatch({ type: IntentTypes.SIM_PREDICTION_SUCCESS, payload: res });
-        pushToast(`Scored ${res.customer_id}: ${res.risk_tier} Risk (${res.churn_probability_pct}%)`);
+        pushToast(`Scored ${res.Customer_ID}: ${res.risk_tier} Risk (${res.churn_probability_pct}%)`);
         refreshOps();
       } catch (err) {
         dispatch({ type: IntentTypes.SIM_PREDICTION_ERROR, payload: err.message });

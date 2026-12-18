@@ -1,4 +1,4 @@
-"""Generate a deterministic, realistic CustomerTech India customer churn dataset."""
+"""Generate CustomerTech India churn dataset matching the official 15-column Data Dictionary."""
 
 from __future__ import annotations
 
@@ -15,130 +15,145 @@ def generate_customertech_dataset(
     seed: int = 42,
     output_path: Path | None = None,
 ) -> pd.DataFrame:
-    """Create a realistic anonymised subscription dataset for CustomerTech India.
+    """Create a realistic anonymised dataset strictly matching the Data Dictionary schema.
 
-    Includes:
-    - Non-predictive identifier (`customer_id`) for exclusion testing
-    - Realistic missingness (~2.5% in `total_charges_inr`, ~1.5% in `avg_weekly_logins`)
-    - Post-outcome leakage column (`exit_survey_sent`) intentionally excluded during training
-    - Class imbalance (~27% churn rate) driven by contract, tenure, tickets, logins, and payment type
+    Exact Columns:
+    Customer_ID, Age_Group, Region, Customer_Segment, Tenure_Months, Monthly_Spend_INR,
+    Transactions_90D, Support_Tickets_90D, Avg_Response_Hours, Satisfaction_Score,
+    App_Logins_30D, Days_Since_Last_Purchase, Discount_Usage_Pct, Payment_Failures_90D, Churned
     """
     rng = np.random.default_rng(seed)
 
     customer_ids = [f"CTI-{10001 + i}" for i in range(n_customers)]
-    regions = rng.choice(["North", "South", "West", "East"], size=n_customers, p=[0.28, 0.30, 0.25, 0.17])
     age_groups = rng.choice(["18-25", "26-35", "36-50", "51+"], size=n_customers, p=[0.20, 0.42, 0.26, 0.12])
-    subscription_tiers = rng.choice(["Basic", "Standard", "Premium"], size=n_customers, p=[0.40, 0.38, 0.22])
-    contract_types = rng.choice(["Month-to-Month", "One Year", "Two Year"], size=n_customers, p=[0.52, 0.28, 0.20])
-    payment_methods = rng.choice(
-        ["UPI", "Auto-Debit Card", "Net Banking", "Manual Invoice"],
-        size=n_customers,
-        p=[0.36, 0.28, 0.18, 0.18],
-    )
+    regions = rng.choice(["North", "South", "West", "East"], size=n_customers, p=[0.28, 0.30, 0.25, 0.17])
+    segments = rng.choice(["Retail", "SMB", "Enterprise"], size=n_customers, p=[0.50, 0.32, 0.18])
 
-    # Tenure depends realistically on contract type
     tenure_months = np.zeros(n_customers, dtype=int)
-    for i, ctype in enumerate(contract_types):
-        if ctype == "Month-to-Month":
-            tenure_months[i] = int(rng.integers(1, 30))
-        elif ctype == "One Year":
-            tenure_months[i] = int(rng.integers(6, 54))
+    monthly_spend = np.zeros(n_customers, dtype=float)
+    for i, seg in enumerate(segments):
+        if seg == "Retail":
+            tenure_months[i] = int(rng.integers(1, 36))
+            monthly_spend[i] = round(float(np.clip(rng.normal(799, 220), 299, 2499)), 2)
+        elif seg == "SMB":
+            tenure_months[i] = int(rng.integers(3, 54))
+            monthly_spend[i] = round(float(np.clip(rng.normal(2499, 650), 999, 5999)), 2)
         else:
-            tenure_months[i] = int(rng.integers(18, 73))
+            tenure_months[i] = int(rng.integers(10, 73))
+            monthly_spend[i] = round(float(np.clip(rng.normal(6499, 1400), 2999, 14999)), 2)
 
-    tier_base_price = {"Basic": 499.0, "Standard": 1199.0, "Premium": 2499.0}
-    monthly_charges = np.array(
-        [
-            round(tier_base_price[t] + float(rng.normal(0, 90)), 2)
-            for t in subscription_tiers
-        ]
-    )
-    monthly_charges = np.clip(monthly_charges, 349.0, 3299.0)
-
-    auto_renewal = np.where(
-        (contract_types != "Month-to-Month") | (payment_methods == "Auto-Debit Card"),
-        rng.choice(["Yes", "No"], size=n_customers, p=[0.84, 0.16]),
-        rng.choice(["Yes", "No"], size=n_customers, p=[0.42, 0.58]),
+    app_logins_30d = np.clip(
+        np.round(
+            rng.normal(18, 9, size=n_customers)
+            + np.where(segments == "Enterprise", 8, 0)
+            - np.where(segments == "Retail", 3, 0)
+        ).astype(int),
+        0,
+        65,
     )
 
-    avg_weekly_logins = np.round(
-        np.clip(
-            rng.normal(8.5, 4.2, size=n_customers)
-            + np.where(subscription_tiers == "Premium", 2.0, 0.0)
-            - np.where(contract_types == "Month-to-Month", 1.5, 0.0),
-            0.2,
-            25.0,
-        ),
-        1,
+    transactions_90d = np.clip(
+        np.round(app_logins_30d * 0.45 + rng.normal(2, 3, size=n_customers)).astype(int),
+        0,
+        40,
     )
 
-    days_since_last_login = np.clip(
-        np.round(28 - avg_weekly_logins * 1.4 + rng.normal(0, 8, size=n_customers)).astype(int),
+    days_since_last_purchase = np.clip(
+        np.round(38 - transactions_90d * 1.6 + rng.normal(0, 10, size=n_customers)).astype(int),
         0,
         90,
     )
 
     support_tickets_90d = np.clip(
-        rng.poisson(lam=np.where(contract_types == "Month-to-Month", 2.1, 1.0)),
+        rng.poisson(lam=np.where(segments == "Retail", 1.9, 1.1)),
         0,
         9,
     )
 
-    total_charges = np.round(
-        monthly_charges * tenure_months * rng.uniform(0.94, 1.04, size=n_customers),
-        2,
+    avg_response_hours = np.round(
+        np.clip(
+            rng.normal(12.0, 6.5, size=n_customers)
+            + support_tickets_90d * 2.8
+            - np.where(segments == "Enterprise", 4.5, 0.0),
+            1.0,
+            72.0,
+        ),
+        1,
     )
 
-    # True underlying churn logit (realistic business patterns without deterministic perfection)
+    payment_failures_90d = np.clip(
+        rng.poisson(lam=np.where(segments == "Retail", 0.55, 0.25)),
+        0,
+        5,
+    )
+
+    discount_usage_pct = np.round(
+        np.clip(
+            rng.normal(24.0, 15.0, size=n_customers)
+            + np.where(segments == "Retail", 8.0, -5.0),
+            0.0,
+            95.0,
+        ),
+        1,
+    )
+
+    # Satisfaction Score (1-5) inversely linked to tickets, response delay, and payment failures
+    raw_sat = (
+        4.3
+        - 0.38 * support_tickets_90d
+        - 0.025 * avg_response_hours
+        - 0.35 * payment_failures_90d
+        + 0.02 * np.minimum(app_logins_30d, 30)
+        + rng.normal(0, 0.6, size=n_customers)
+    )
+    satisfaction_score = np.clip(np.round(raw_sat), 1, 5).astype(float)
+
+    # Realistic underlying churn probability logit
     logit = (
-        -2.25
-        + np.where(contract_types == "Month-to-Month", 1.35, 0.0)
-        + np.where(contract_types == "Two Year", -1.25, 0.0)
-        + np.where(tenure_months <= 6, 0.95, 0.0)
-        + np.where(tenure_months >= 24, -0.70, 0.0)
-        + 0.42 * support_tickets_90d
-        - 0.14 * avg_weekly_logins
-        + 0.032 * days_since_last_login
-        + np.where(payment_methods == "Manual Invoice", 0.58, 0.0)
-        + np.where(auto_renewal == "No", 0.62, 0.0)
-        + np.where((subscription_tiers == "Basic") & (monthly_charges > 580), 0.30, 0.0)
+        -0.55
+        + np.where(segments == "Retail", 0.75, 0.0)
+        + np.where(segments == "Enterprise", -0.85, 0.0)
+        + np.where(tenure_months <= 6, 0.90, 0.0)
+        + np.where(tenure_months >= 24, -0.65, 0.0)
+        + 0.36 * support_tickets_90d
+        + 0.032 * avg_response_hours
+        - 0.65 * (satisfaction_score - 3.0)
+        - 0.045 * app_logins_30d
+        + 0.025 * days_since_last_purchase
+        + 0.55 * payment_failures_90d
+        + 0.012 * discount_usage_pct
         + rng.normal(0, 0.35, size=n_customers)
     )
     churn_prob = 1.0 / (1.0 + np.exp(-logit))
-    churned = (rng.uniform(0, 1, size=n_customers) < churn_prob).astype(int)
-
-    # Post-churn leakage column (only happens AFTER churn; must be excluded in Activity 5)
-    exit_survey_sent = np.where(
-        churned == 1,
-        rng.choice(["Yes", "No"], size=n_customers, p=[0.92, 0.08]),
-        "No",
-    )
+    churned_labels = np.where(rng.uniform(0, 1, size=n_customers) < churn_prob, "Yes", "No")
 
     df = pd.DataFrame(
         {
-            "customer_id": customer_ids,
-            "region": regions,
-            "age_group": age_groups,
-            "subscription_tier": subscription_tiers,
-            "contract_type": contract_types,
-            "tenure_months": tenure_months,
-            "payment_method": payment_methods,
-            "auto_renewal": auto_renewal,
-            "monthly_charges_inr": monthly_charges,
-            "total_charges_inr": total_charges,
-            "support_tickets_90d": support_tickets_90d,
-            "avg_weekly_logins": avg_weekly_logins,
-            "days_since_last_login": days_since_last_login,
-            "exit_survey_sent": exit_survey_sent,
-            "churned": churned,
+            "Customer_ID": customer_ids,
+            "Age_Group": age_groups,
+            "Region": regions,
+            "Customer_Segment": segments,
+            "Tenure_Months": tenure_months,
+            "Monthly_Spend_INR": monthly_spend,
+            "Transactions_90D": transactions_90d,
+            "Support_Tickets_90D": support_tickets_90d,
+            "Avg_Response_Hours": avg_response_hours,
+            "Satisfaction_Score": satisfaction_score,
+            "App_Logins_30D": app_logins_30d,
+            "Days_Since_Last_Purchase": days_since_last_purchase,
+            "Discount_Usage_Pct": discount_usage_pct,
+            "Payment_Failures_90D": payment_failures_90d,
+            "Churned": churned_labels,
         }
     )
 
-    # Inject realistic data-quality imperfections (~2.5% missing total_charges, ~1.5% missing logins)
-    missing_charges_idx = rng.choice(n_customers, size=int(n_customers * 0.025), replace=False)
-    missing_logins_idx = rng.choice(n_customers, size=int(n_customers * 0.015), replace=False)
-    df.loc[missing_charges_idx, "total_charges_inr"] = np.nan
-    df.loc[missing_logins_idx, "avg_weekly_logins"] = np.nan
+    # Inject realistic missing values (~2.4% Satisfaction_Score, ~1.8% Avg_Response_Hours, ~1.4% Discount_Usage_Pct)
+    miss_sat = rng.choice(n_customers, size=int(n_customers * 0.024), replace=False)
+    miss_resp = rng.choice(n_customers, size=int(n_customers * 0.018), replace=False)
+    miss_disc = rng.choice(n_customers, size=int(n_customers * 0.014), replace=False)
+    df.loc[miss_sat, "Satisfaction_Score"] = np.nan
+    df.loc[miss_resp, "Avg_Response_Hours"] = np.nan
+    df.loc[miss_disc, "Discount_Usage_Pct"] = np.nan
 
     target_path = output_path or settings.data_path
     target_path.parent.mkdir(parents=True, exist_ok=True)
@@ -148,5 +163,5 @@ def generate_customertech_dataset(
 
 if __name__ == "__main__":
     generated = generate_customertech_dataset()
-    churn_rate = generated["churned"].mean() * 100
+    churn_rate = (generated["Churned"] == "Yes").mean() * 100
     print(f"Generated {len(generated)} rows at {settings.data_path} | Churn Rate: {churn_rate:.2f}%")

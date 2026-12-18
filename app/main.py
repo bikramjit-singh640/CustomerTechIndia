@@ -1,4 +1,4 @@
-"""Activity 8, 9 & 10: FastAPI application exposing 10-screen UI, REST APIs, batch scoring & campaigns."""
+"""Activity 8, 9 & 10: FastAPI service aligned strictly to the official Data Dictionary."""
 
 from __future__ import annotations
 
@@ -38,21 +38,22 @@ DOCS_DIR = BASE_DIR / "docs"
 
 
 class CustomerPredictRequest(BaseModel):
-    """Validated customer input schema for churn inference (FR-03 / FR-04)."""
+    """Validated customer input schema matching the 14 Data Dictionary feature fields."""
 
-    customer_id: Optional[str] = Field(default="AD-HOC", max_length=32)
-    region: Literal["North", "South", "West", "East"] = "North"
-    age_group: Literal["18-25", "26-35", "36-50", "51+"] = "26-35"
-    subscription_tier: Literal["Basic", "Standard", "Premium"] = "Standard"
-    contract_type: Literal["Month-to-Month", "One Year", "Two Year"] = "Month-to-Month"
-    tenure_months: int = Field(..., ge=0, le=120)
-    payment_method: Literal["UPI", "Auto-Debit Card", "Net Banking", "Manual Invoice"] = "UPI"
-    auto_renewal: Literal["Yes", "No"] = "Yes"
-    monthly_charges_inr: float = Field(..., gt=0, le=50000)
-    total_charges_inr: Optional[float] = Field(default=None, ge=0, le=5000000)
-    support_tickets_90d: int = Field(..., ge=0, le=50)
-    avg_weekly_logins: Optional[float] = Field(default=5.0, ge=0, le=100)
-    days_since_last_login: int = Field(..., ge=0, le=365)
+    Customer_ID: Optional[str] = Field(default="AD-HOC", max_length=32)
+    Age_Group: Literal["18-25", "26-35", "36-50", "51+"] = "26-35"
+    Region: Literal["North", "South", "West", "East"] = "North"
+    Customer_Segment: Literal["Retail", "SMB", "Enterprise"] = "Retail"
+    Tenure_Months: int = Field(..., ge=0, le=120)
+    Monthly_Spend_INR: float = Field(..., gt=0, le=100000)
+    Transactions_90D: int = Field(..., ge=0, le=500)
+    Support_Tickets_90D: int = Field(..., ge=0, le=100)
+    Avg_Response_Hours: Optional[float] = Field(default=12.0, ge=0, le=240)
+    Satisfaction_Score: Optional[float] = Field(default=3.0, ge=1, le=5)
+    App_Logins_30D: int = Field(..., ge=0, le=500)
+    Days_Since_Last_Purchase: int = Field(..., ge=0, le=365)
+    Discount_Usage_Pct: Optional[float] = Field(default=20.0, ge=0, le=100)
+    Payment_Failures_90D: int = Field(..., ge=0, le=50)
 
 
 class BatchPredictRequest(BaseModel):
@@ -83,7 +84,7 @@ class CampaignStatusUpdate(BaseModel):
 async def lifespan(_: FastAPI):
     """Initialise database and warm model cache on startup."""
     init_db()
-    if settings.model_path.exists():
+    if settings.model_path.exists() or settings.data_path.exists():
         load_model_bundle()
     logger.info("Started %s in %s mode", settings.app_name, settings.app_env)
     yield
@@ -91,7 +92,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title=settings.app_name,
-    version="2.0.0",
+    version="2.2.0",
     description="AI-Powered Customer Intelligence and Retention Platform (BCA-S6-MAJOR-AI-001)",
     lifespan=lifespan,
 )
@@ -129,7 +130,7 @@ def health_check() -> dict:
 
 @app.get("/api/analytics")
 def get_analytics() -> dict:
-    """Return exploratory KPIs, segment churn comparisons, and model metrics (FR-02)."""
+    """Return exploratory KPIs, segment churn comparisons, and model metrics (FR-01 / FR-02)."""
     eda_file = settings.outputs_dir / "eda_summary.json"
     metrics_file = settings.outputs_dir / "model_metrics.json"
     if not eda_file.exists() or not metrics_file.exists():
@@ -143,7 +144,7 @@ def get_analytics() -> dict:
 
 @app.get("/api/cohorts")
 def get_cohorts() -> dict:
-    """Return Tenure x Contract cohort churn heatmap and baseline revenue metrics."""
+    """Return Tenure x Customer_Segment cohort churn heatmap and baseline revenue metrics."""
     eda_file = settings.outputs_dir / "eda_summary.json"
     if not eda_file.exists():
         raise HTTPException(status_code=503, detail="EDA summary not generated yet.")
@@ -153,9 +154,9 @@ def get_cohorts() -> dict:
         "churned_customers": eda["churned_customers"],
         "overall_churn_rate_pct": eda["overall_churn_rate_pct"],
         "monthly_revenue_at_risk_inr": eda["monthly_revenue_at_risk_inr"],
-        "avg_monthly_charges_inr": eda["avg_monthly_charges_inr"],
+        "avg_monthly_spend_inr": eda["avg_monthly_spend_inr"],
         "cohort_matrix": eda.get("cohort_matrix", []),
-        "contract_segments": eda["segments"]["contract_type"],
+        "customer_segments": eda["segments"]["customer_segment"],
         "ticket_segments": eda["segments"]["ticket_band"],
     }
 
@@ -164,27 +165,27 @@ def get_cohorts() -> dict:
 def fetch_customers(
     limit: int = Query(default=25, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
-    contract_type: Optional[str] = Query(default=None),
-    subscription_tier: Optional[str] = Query(default=None),
+    customer_segment: Optional[str] = Query(default=None),
     region: Optional[str] = Query(default=None),
-    churned: Optional[int] = Query(default=None, ge=0, le=1),
+    age_group: Optional[str] = Query(default=None),
+    churned: Optional[str] = Query(default=None),
     search: Optional[str] = Query(default=None),
 ) -> dict:
-    """List anonymised CustomerTech India customer records from SQLite with filters (FR-01)."""
+    """List anonymised CustomerTech India customer records from SQLite with filters."""
     init_db()
     rows = list_customers(
         limit=limit,
         offset=offset,
-        contract_type=contract_type,
-        subscription_tier=subscription_tier,
+        customer_segment=customer_segment,
         region=region,
+        age_group=age_group,
         churned=churned,
         search=search,
     )
     total_matching = count_customers(
-        contract_type=contract_type,
-        subscription_tier=subscription_tier,
+        customer_segment=customer_segment,
         region=region,
+        age_group=age_group,
         churned=churned,
         search=search,
     )
@@ -199,7 +200,7 @@ def fetch_customers(
 
 @app.get("/api/customers/{customer_id}")
 def fetch_customer_detail(customer_id: str) -> dict:
-    """Retrieve a single customer profile by ID."""
+    """Retrieve a single customer profile by Customer_ID."""
     init_db()
     record = get_customer(customer_id)
     if not record:
@@ -209,16 +210,13 @@ def fetch_customer_detail(customer_id: str) -> dict:
 
 @app.post("/api/predict")
 def predict_churn(payload: CustomerPredictRequest) -> dict:
-    """Predict churn probability, risk tier, and retention actions (FR-03, FR-04, FR-05)."""
+    """Predict churn probability, risk tier, and retention actions (FR-02, FR-03)."""
     init_db()
     data = payload.model_dump()
-    if data.get("total_charges_inr") is None:
-        data["total_charges_inr"] = round(data["monthly_charges_inr"] * max(data["tenure_months"], 1), 2)
-
     result = predict_customer_churn(data)
     log_id = log_prediction(data, result)
     result["log_id"] = log_id
-    result["customer_id"] = data["customer_id"]
+    result["Customer_ID"] = data["Customer_ID"]
     return result
 
 
@@ -231,7 +229,7 @@ def predict_churn_batch(payload: BatchPredictRequest) -> dict:
 
 @app.post("/api/predict-batch-csv")
 async def predict_churn_batch_csv(file: UploadFile = File(...)) -> dict:
-    """Parse an uploaded CSV file and batch-score up to 500 customer rows."""
+    """Parse an uploaded CSV matching Data Dictionary columns and batch-score up to 500 rows."""
     raw = await file.read()
     try:
         text = raw.decode("utf-8")
@@ -244,28 +242,24 @@ async def predict_churn_batch_csv(file: UploadFile = File(...)) -> dict:
         if idx >= 500:
             break
         try:
+            def _opt_float(val, default):
+                return float(val) if val not in (None, "", "nan", "NaN") else default
+
             validated = CustomerPredictRequest(
-                customer_id=row.get("customer_id") or f"CSV-{idx + 1}",
-                region=row.get("region") or "North",
-                age_group=row.get("age_group") or "26-35",
-                subscription_tier=row.get("subscription_tier") or "Standard",
-                contract_type=row.get("contract_type") or "Month-to-Month",
-                tenure_months=int(float(row["tenure_months"])),
-                payment_method=row.get("payment_method") or "UPI",
-                auto_renewal=row.get("auto_renewal") or "Yes",
-                monthly_charges_inr=float(row["monthly_charges_inr"]),
-                total_charges_inr=(
-                    float(row["total_charges_inr"])
-                    if row.get("total_charges_inr") not in (None, "", "nan", "NaN")
-                    else None
-                ),
-                support_tickets_90d=int(float(row.get("support_tickets_90d") or 0)),
-                avg_weekly_logins=(
-                    float(row["avg_weekly_logins"])
-                    if row.get("avg_weekly_logins") not in (None, "", "nan", "NaN")
-                    else 5.0
-                ),
-                days_since_last_login=int(float(row.get("days_since_last_login") or 7)),
+                Customer_ID=row.get("Customer_ID") or f"CSV-{idx + 1}",
+                Age_Group=row.get("Age_Group") or "26-35",
+                Region=row.get("Region") or "North",
+                Customer_Segment=row.get("Customer_Segment") or "Retail",
+                Tenure_Months=int(float(row["Tenure_Months"])),
+                Monthly_Spend_INR=float(row["Monthly_Spend_INR"]),
+                Transactions_90D=int(float(row.get("Transactions_90D") or 5)),
+                Support_Tickets_90D=int(float(row.get("Support_Tickets_90D") or 0)),
+                Avg_Response_Hours=_opt_float(row.get("Avg_Response_Hours"), 12.0),
+                Satisfaction_Score=_opt_float(row.get("Satisfaction_Score"), 3.0),
+                App_Logins_30D=int(float(row.get("App_Logins_30D") or 10)),
+                Days_Since_Last_Purchase=int(float(row.get("Days_Since_Last_Purchase") or 15)),
+                Discount_Usage_Pct=_opt_float(row.get("Discount_Usage_Pct"), 20.0),
+                Payment_Failures_90D=int(float(row.get("Payment_Failures_90D") or 0)),
             )
             records.append(validated.model_dump())
         except Exception as exc:
@@ -278,7 +272,7 @@ async def predict_churn_batch_csv(file: UploadFile = File(...)) -> dict:
 
 @app.get("/api/predictions")
 def recent_predictions(limit: int = Query(default=20, ge=1, le=100)) -> dict:
-    """Return recent persisted prediction audit logs (FR-05)."""
+    """Return recent persisted prediction audit logs."""
     init_db()
     logs = get_recent_predictions(limit=limit)
     return {"count": len(logs), "predictions": logs}
@@ -333,6 +327,7 @@ def ops_status() -> dict:
             "dockerfile": (BASE_DIR / "Dockerfile").exists(),
             "docker_compose": (BASE_DIR / "docker-compose.yml").exists(),
             "env_example": (BASE_DIR / ".env.example").exists(),
+            "render_yaml": (BASE_DIR / "render.yaml").exists(),
         },
         "test_report": test_log,
     }

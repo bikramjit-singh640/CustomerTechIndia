@@ -2,11 +2,11 @@ import React, { useState } from "react";
 import { useMvi } from "../mvi/store";
 
 const TENURES = ["0-6m", "7-12m", "13-24m", "25m+"];
-const CONTRACTS = ["Month-to-Month", "One Year", "Two Year"];
+const SEGMENTS = ["Retail", "SMB", "Enterprise"];
 
 export function CohortsScreen() {
   const { model } = useMvi();
-  const [contractShift, setContractShift] = useState(20);
+  const [segmentImprove, setSegmentImprove] = useState(20);
   const [ticketReduce, setTicketReduce] = useState(25);
   const cohorts = model.cohorts;
 
@@ -14,30 +14,30 @@ export function CohortsScreen() {
 
   const lookup = {};
   cohorts.cohort_matrix.forEach((r) => {
-    lookup[`${r.tenure_band}|${r.contract_type}`] = r;
+    lookup[`${r.tenure_band}|${r.customer_segment}`] = r;
   });
 
-  const mtm = cohorts.contract_segments.find((x) => x.segment === "Month-to-Month");
-  const oneYr = cohorts.contract_segments.find((x) => x.segment === "One Year");
+  const retail = cohorts.customer_segments.find((x) => x.segment === "Retail");
+  const smb = cohorts.customer_segments.find((x) => x.segment === "SMB");
   const tkt3 = cohorts.ticket_segments.find((x) => x.segment === "3+ Tickets");
 
-  const converted = Math.round(mtm.total_customers * (contractShift / 100));
-  const savedContract = converted * ((mtm.churn_rate_pct - oneYr.churn_rate_pct) / 100);
+  const converted = Math.round(retail.total_customers * (segmentImprove / 100));
+  const savedSeg = converted * Math.max(0, (retail.churn_rate_pct - smb.churn_rate_pct) / 100);
   const savedTickets = tkt3.churned_customers * (ticketReduce / 100) * 0.45;
-  const totalSaved = Math.round(savedContract + savedTickets);
+  const totalSaved = Math.round(savedSeg + savedTickets);
   const projectedChurn = Math.max(
     0,
     ((cohorts.churned_customers - totalSaved) / cohorts.total_customers) * 100
   );
-  const monthlyProtected = Math.round(totalSaved * cohorts.avg_monthly_charges_inr);
+  const monthlyProtected = Math.round(totalSaved * cohorts.avg_monthly_spend_inr);
 
   return (
     <div className="grid-asym">
       <div className="card">
         <div className="card-head">
           <div>
-            <div className="card-title">Tenure × Contract Churn Cohort Heatmap</div>
-            <div className="card-sub">Cross-sectional churn density across customer lifecycle stages</div>
+            <div className="card-title">Tenure × Customer_Segment Churn Cohort Heatmap</div>
+            <div className="card-sub">Cross-sectional churn density across commercial tiers and lifecycle stages</div>
           </div>
         </div>
         <div className="table-wrap">
@@ -45,18 +45,18 @@ export function CohortsScreen() {
             <thead>
               <tr>
                 <th>Tenure Band</th>
-                {CONTRACTS.map((c) => <th key={c}>{c}</th>)}
+                {SEGMENTS.map((s) => <th key={s}>{s}</th>)}
               </tr>
             </thead>
             <tbody>
               {TENURES.map((t) => (
                 <tr key={t}>
                   <td><strong>{t}</strong></td>
-                  {CONTRACTS.map((c) => {
-                    const cell = lookup[`${t}|${c}`];
+                  {SEGMENTS.map((s) => {
+                    const cell = lookup[`${t}|${s}`];
                     if (!cell || cell.total_customers === 0) {
                       return (
-                        <td key={c}>
+                        <td key={s}>
                           <div className="heatmap-cell" style={{ background: "var(--surface-alt)", color: "var(--muted)" }}>
                             No Accounts
                           </div>
@@ -64,10 +64,10 @@ export function CohortsScreen() {
                       );
                     }
                     const rate = cell.churn_rate_pct;
-                    const bg = rate >= 45 ? "var(--high-bg)" : rate >= 20 ? "var(--medium-bg)" : "var(--low-bg)";
-                    const fg = rate >= 45 ? "var(--high)" : rate >= 20 ? "var(--medium)" : "var(--low)";
+                    const bg = rate >= 45 ? "var(--high-bg)" : rate >= 25 ? "var(--medium-bg)" : "var(--low-bg)";
+                    const fg = rate >= 45 ? "var(--high)" : rate >= 25 ? "var(--medium)" : "var(--low)";
                     return (
-                      <td key={c}>
+                      <td key={s}>
                         <div className="heatmap-cell" style={{ background: bg, color: fg }}>
                           {rate}% Churn
                           <div style={{ fontWeight: 500, fontSize: "0.73rem" }}>
@@ -93,19 +93,19 @@ export function CohortsScreen() {
         </div>
 
         <div className="field" style={{ marginBottom: 14 }}>
-          <label>Month-to-Month → 1-Year Conversion: <strong>{contractShift}%</strong></label>
+          <label>Retail → SMB Loyalty Plan Upgrade: <strong>{segmentImprove}%</strong></label>
           <input
             type="range"
             min="0"
             max="60"
-            value={contractShift}
-            onChange={(e) => setContractShift(Number(e.target.value))}
+            value={segmentImprove}
+            onChange={(e) => setSegmentImprove(Number(e.target.value))}
             style={{ padding: 0, border: "none" }}
           />
         </div>
 
         <div className="field" style={{ marginBottom: 16 }}>
-          <label>3+ Ticket Churn Reduction (Tier-2 SLA): <strong>{ticketReduce}%</strong></label>
+          <label>3+ Ticket Churn Reduction (4h SLA): <strong>{ticketReduce}%</strong></label>
           <input
             type="range"
             min="0"

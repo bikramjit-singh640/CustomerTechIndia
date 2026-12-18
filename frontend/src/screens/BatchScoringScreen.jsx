@@ -10,10 +10,10 @@ export function BatchScoringScreen() {
   const exportCsv = () => {
     if (!data) return;
     const headers = [
-      "customer_id",
-      "subscription_tier",
-      "contract_type",
-      "monthly_charges_inr",
+      "Customer_ID",
+      "Customer_Segment",
+      "Region",
+      "Monthly_Spend_INR",
       "churn_probability_pct",
       "risk_tier",
       "primary_driver",
@@ -37,7 +37,7 @@ export function BatchScoringScreen() {
       <div className="card-head">
         <div>
           <div className="card-title">Batch Churn Scoring Studio</div>
-          <div className="card-sub">Vectorised inference across up to 500 customer records via CSV or SQLite slice</div>
+          <div className="card-sub">Vectorised inference across up to 500 Data Dictionary records via CSV or SQLite</div>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button className="btn" onClick={intents.runSampleBatch}>Score Sample 25 Accounts</button>
@@ -81,9 +81,9 @@ export function BatchScoringScreen() {
         <table>
           <thead>
             <tr>
-              <th>Customer ID</th>
-              <th>Tier / Contract</th>
-              <th>Monthly INR</th>
+              <th>Customer_ID</th>
+              <th>Segment / Region</th>
+              <th>Spend INR</th>
               <th>Churn Prob</th>
               <th>Risk Tier</th>
               <th className="wrap-cell">Primary Signal</th>
@@ -97,12 +97,12 @@ export function BatchScoringScreen() {
               </tr>
             ) : (
               data.results.map((r) => (
-                <tr key={r.customer_id}>
-                  <td><strong>{r.customer_id}</strong></td>
-                  <td>{r.subscription_tier} / {r.contract_type}</td>
-                  <td>₹{r.monthly_charges_inr.toFixed(0)}</td>
-                  <td><strong>{r.churn_probability_pct}%</strong></td>
-                  <td><StatusPill variant={r.risk_tier}>{r.risk_tier}</StatusPill></td>
+                <tr key={r.Customer_ID}>
+                  <td className="nowrap"><strong>{r.Customer_ID}</strong></td>
+                  <td>{r.Customer_Segment} / {r.Region}</td>
+                  <td className="nowrap">₹{r.Monthly_Spend_INR.toFixed(0)}</td>
+                  <td className="nowrap"><strong>{r.churn_probability_pct}%</strong></td>
+                  <td className="nowrap"><StatusPill variant={r.risk_tier}>{r.risk_tier}</StatusPill></td>
                   <td className="wrap-cell">{r.primary_driver}</td>
                   <td className="wrap-cell">{r.top_action}</td>
                 </tr>

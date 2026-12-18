@@ -25,7 +25,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 
 from src.config import settings
-from src.features import TARGET_COLUMN, build_preprocessor, prepare_feature_matrix
+from src.features import TARGET_COLUMN, build_preprocessor, encode_target, prepare_feature_matrix
 
 
 def _evaluate_model(model: Pipeline, X_test: pd.DataFrame, y_test: pd.Series) -> dict:
@@ -140,7 +140,7 @@ def train_and_evaluate(
 
     df = pd.read_csv(src_path)
     X = prepare_feature_matrix(df)
-    y = df[TARGET_COLUMN].astype(int)
+    y = encode_target(df[TARGET_COLUMN])
 
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.20, stratify=y, random_state=42

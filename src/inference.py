@@ -44,7 +44,7 @@ def predict_customer_churn(customer_payload: dict, model_path: Path | None = Non
 
     churn_prob = float(pipeline.predict_proba(input_df)[0][1])
     churn_prob_rounded = round(churn_prob, 4)
-    predicted_label = int(churn_prob >= 0.5)
+    predicted_label = "Yes" if churn_prob >= 0.5 else "No"
 
     retention = recommend_retention_actions(customer_payload, churn_prob_rounded)
 
@@ -71,16 +71,7 @@ def predict_batch(customers: list[dict], model_path: Path | None = None) -> dict
     bundle = load_model_bundle(model_path=model_path)
     pipeline = bundle["pipeline"]
 
-    rows = []
-    for c in customers:
-        item = dict(c)
-        if item.get("total_charges_inr") in (None, ""):
-            item["total_charges_inr"] = round(
-                float(item.get("monthly_charges_inr", 0)) * max(int(item.get("tenure_months", 1)), 1),
-                2,
-            )
-        rows.append({col: item.get(col) for col in MODEL_FEATURES})
-
+    rows = [{col: c.get(col) for col in MODEL_FEATURES} for c in customers]
     input_df = pd.DataFrame(rows)
     probs = pipeline.predict_proba(input_df)[:, 1]
 
@@ -93,10 +84,10 @@ def predict_batch(customers: list[dict], model_path: Path | None = None) -> dict
         counts[f"{tier.lower()}_risk"] += 1
         scored.append(
             {
-                "customer_id": orig.get("customer_id") or f"BATCH-{idx + 1}",
-                "subscription_tier": orig.get("subscription_tier", "Standard"),
-                "contract_type": orig.get("contract_type", "Month-to-Month"),
-                "monthly_charges_inr": float(orig.get("monthly_charges_inr", 0)),
+                "Customer_ID": orig.get("Customer_ID") or f"BATCH-{idx + 1}",
+                "Customer_Segment": orig.get("Customer_Segment", "Retail"),
+                "Region": orig.get("Region", "North"),
+                "Monthly_Spend_INR": float(orig.get("Monthly_Spend_INR", 0)),
                 "churn_probability": prob_round,
                 "churn_probability_pct": round(prob_round * 100, 2),
                 "risk_tier": tier,

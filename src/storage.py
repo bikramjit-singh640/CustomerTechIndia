@@ -1,4 +1,4 @@
-"""Activity 8 & 10: SQLite persistence layer for customers, prediction logs, and campaigns."""
+"""Activity 8 & 10: SQLite persistence layer matching the official Data Dictionary."""
 
 from __future__ import annotations
 
@@ -24,23 +24,32 @@ def init_db(db_path: Path | None = None, data_path: Path | None = None) -> None:
     """Create tables and seed customer records & starter retention playbooks if empty."""
     csv_path = data_path or settings.data_path
     with _connect(db_path) as conn:
+        # Rebuild customers table cleanly if schema differs from official Data Dictionary
+        existing_cols = [
+            r[1] for r in conn.execute("PRAGMA table_info(customers)").fetchall()
+        ]
+        if existing_cols and "Customer_Segment" not in existing_cols:
+            conn.execute("DROP TABLE customers")
+            conn.execute("DROP TABLE IF EXISTS prediction_logs")
+
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS customers (
-                customer_id TEXT PRIMARY KEY,
-                region TEXT,
-                age_group TEXT,
-                subscription_tier TEXT,
-                contract_type TEXT,
-                tenure_months INTEGER,
-                payment_method TEXT,
-                auto_renewal TEXT,
-                monthly_charges_inr REAL,
-                total_charges_inr REAL,
-                support_tickets_90d INTEGER,
-                avg_weekly_logins REAL,
-                days_since_last_login INTEGER,
-                churned INTEGER
+                Customer_ID TEXT PRIMARY KEY,
+                Age_Group TEXT,
+                Region TEXT,
+                Customer_Segment TEXT,
+                Tenure_Months INTEGER,
+                Monthly_Spend_INR REAL,
+                Transactions_90D INTEGER,
+                Support_Tickets_90D INTEGER,
+                Avg_Response_Hours REAL,
+                Satisfaction_Score REAL,
+                App_Logins_30D INTEGER,
+                Days_Since_Last_Purchase INTEGER,
+                Discount_Usage_Pct REAL,
+                Payment_Failures_90D INTEGER,
+                Churned TEXT
             )
             """
         )
@@ -49,9 +58,9 @@ def init_db(db_path: Path | None = None, data_path: Path | None = None) -> None:
             CREATE TABLE IF NOT EXISTS prediction_logs (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 created_at TEXT NOT NULL,
-                customer_id TEXT,
-                subscription_tier TEXT,
-                contract_type TEXT,
+                Customer_ID TEXT,
+                Customer_Segment TEXT,
+                Region TEXT,
                 churn_probability REAL NOT NULL,
                 risk_tier TEXT NOT NULL,
                 recommended_actions TEXT NOT NULL
@@ -77,23 +86,7 @@ def init_db(db_path: Path | None = None, data_path: Path | None = None) -> None:
         count = conn.execute("SELECT COUNT(*) FROM customers").fetchone()[0]
         if count == 0 and csv_path.exists():
             df = pd.read_csv(csv_path)
-            cols = [
-                "customer_id",
-                "region",
-                "age_group",
-                "subscription_tier",
-                "contract_type",
-                "tenure_months",
-                "payment_method",
-                "auto_renewal",
-                "monthly_charges_inr",
-                "total_charges_inr",
-                "support_tickets_90d",
-                "avg_weekly_logins",
-                "days_since_last_login",
-                "churned",
-            ]
-            df[cols].to_sql("customers", conn, if_exists="append", index=False)
+            df.to_sql("customers", conn, if_exists="append", index=False)
 
         camp_count = conn.execute("SELECT COUNT(*) FROM retention_campaigns").fetchone()[0]
         if camp_count == 0:
@@ -102,32 +95,32 @@ def init_db(db_path: Path | None = None, data_path: Path | None = None) -> None:
                 (
                     now_iso,
                     "CTI-10001",
-                    "15% Loyalty Discount -> 1-Year Upgrade",
+                    "Assign senior Account Recovery callback within 24h with service credit.",
                     "High",
-                    0.8618,
+                    0.8420,
                     "Retention Pod A",
                     "In Progress",
-                    "Month-to-Month Premium account flagged for early-tenure onboarding outreach.",
+                    "Low Satisfaction_Score and elevated Support_Tickets_90D.",
                 ),
                 (
                     now_iso,
                     "CTI-10009",
-                    "Tier-2 Specialist 24h Callback",
+                    "Escalate open issues to priority Tier-2 Support queue under 4h SLA.",
                     "High",
-                    0.7940,
+                    0.7850,
                     "Support Escalations",
                     "Pending",
-                    "3+ support tickets in last 90 days; priority resolution assigned.",
+                    "High Avg_Response_Hours across recent 90-day tickets.",
                 ),
                 (
                     now_iso,
                     "CTI-10014",
-                    "INR 150 UPI AutoPay Migration Credit",
+                    "Send one-click UPI AutoPay recovery link with INR 150 billing credit.",
                     "Medium",
-                    0.5120,
+                    0.5140,
                     "Billing Success",
                     "Retained",
-                    "Customer switched from Manual Invoice to UPI AutoPay.",
+                    "Resolved Payment_Failures_90D via AutoPay migration.",
                 ),
             ]
             conn.executemany(
@@ -143,28 +136,28 @@ def init_db(db_path: Path | None = None, data_path: Path | None = None) -> None:
 
 
 def _build_customer_filters(
-    contract_type: str | None = None,
-    subscription_tier: str | None = None,
+    customer_segment: str | None = None,
     region: str | None = None,
-    churned: int | None = None,
+    age_group: str | None = None,
+    churned: str | None = None,
     search: str | None = None,
 ) -> tuple[str, list]:
     clause = " WHERE 1=1"
     params: list = []
-    if contract_type:
-        clause += " AND contract_type = ?"
-        params.append(contract_type)
-    if subscription_tier:
-        clause += " AND subscription_tier = ?"
-        params.append(subscription_tier)
+    if customer_segment:
+        clause += " AND Customer_Segment = ?"
+        params.append(customer_segment)
     if region:
-        clause += " AND region = ?"
+        clause += " AND Region = ?"
         params.append(region)
-    if churned is not None:
-        clause += " AND churned = ?"
+    if age_group:
+        clause += " AND Age_Group = ?"
+        params.append(age_group)
+    if churned in ("Yes", "No"):
+        clause += " AND Churned = ?"
         params.append(churned)
     if search:
-        clause += " AND (customer_id LIKE ? OR payment_method LIKE ?)"
+        clause += " AND (Customer_ID LIKE ? OR Customer_Segment LIKE ?)"
         params.extend([f"%{search}%", f"%{search}%"])
     return clause, params
 
@@ -172,22 +165,22 @@ def _build_customer_filters(
 def list_customers(
     limit: int = 25,
     offset: int = 0,
-    contract_type: str | None = None,
-    subscription_tier: str | None = None,
+    customer_segment: str | None = None,
     region: str | None = None,
-    churned: int | None = None,
+    age_group: str | None = None,
+    churned: str | None = None,
     search: str | None = None,
     db_path: Path | None = None,
 ) -> list[dict]:
     """Query customer records with optional filters and offset pagination."""
     clause, params = _build_customer_filters(
-        contract_type=contract_type,
-        subscription_tier=subscription_tier,
+        customer_segment=customer_segment,
         region=region,
+        age_group=age_group,
         churned=churned,
         search=search,
     )
-    query = f"SELECT * FROM customers{clause} ORDER BY customer_id ASC LIMIT ? OFFSET ?"
+    query = f"SELECT * FROM customers{clause} ORDER BY Customer_ID ASC LIMIT ? OFFSET ?"
     params.extend([limit, offset])
 
     with _connect(db_path) as conn:
@@ -196,18 +189,18 @@ def list_customers(
 
 
 def count_customers(
-    contract_type: str | None = None,
-    subscription_tier: str | None = None,
+    customer_segment: str | None = None,
     region: str | None = None,
-    churned: int | None = None,
+    age_group: str | None = None,
+    churned: str | None = None,
     search: str | None = None,
     db_path: Path | None = None,
 ) -> int:
     """Count matching customer records for pagination UI."""
     clause, params = _build_customer_filters(
-        contract_type=contract_type,
-        subscription_tier=subscription_tier,
+        customer_segment=customer_segment,
         region=region,
+        age_group=age_group,
         churned=churned,
         search=search,
     )
@@ -216,10 +209,10 @@ def count_customers(
 
 
 def get_customer(customer_id: str, db_path: Path | None = None) -> dict | None:
-    """Fetch a single customer record by ID."""
+    """Fetch a single customer record by Customer_ID."""
     with _connect(db_path) as conn:
         row = conn.execute(
-            "SELECT * FROM customers WHERE customer_id = ?", (customer_id,)
+            "SELECT * FROM customers WHERE Customer_ID = ?", (customer_id,)
         ).fetchone()
         return dict(row) if row else None
 
@@ -230,15 +223,15 @@ def log_prediction(payload: dict, result: dict, db_path: Path | None = None) -> 
         cur = conn.execute(
             """
             INSERT INTO prediction_logs (
-                created_at, customer_id, subscription_tier, contract_type,
+                created_at, Customer_ID, Customer_Segment, Region,
                 churn_probability, risk_tier, recommended_actions
             ) VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 datetime.now(timezone.utc).isoformat(),
-                payload.get("customer_id") or "AD-HOC",
-                payload.get("subscription_tier"),
-                payload.get("contract_type"),
+                payload.get("Customer_ID") or "AD-HOC",
+                payload.get("Customer_Segment"),
+                payload.get("Region"),
                 result["churn_probability"],
                 result["risk_tier"],
                 json.dumps(result["recommended_actions"]),

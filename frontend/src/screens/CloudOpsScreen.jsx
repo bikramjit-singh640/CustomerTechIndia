@@ -30,7 +30,7 @@ export function CloudOpsScreen() {
                 <tr><th>SQLite Storage</th><td><code>{config.db_path}</code> ({db_counts.customers} users, {db_counts.prediction_logs} logs, {db_counts.retention_campaigns} campaigns)</td></tr>
                 <tr><th>Risk Thresholds</th><td>High ≥ {config.high_risk_threshold} | Medium ≥ {config.medium_risk_threshold}</td></tr>
                 <tr><th>Secret Injection</th><td><code>API_AUTH_SECRET</code> = <strong>{config.api_auth_secret}</strong></td></tr>
-                <tr><th>Container Files</th><td>Dockerfile ({String(container_files.dockerfile)}), Compose ({String(container_files.docker_compose)}), .env.example ({String(container_files.env_example)})</td></tr>
+                <tr><th>Container Files</th><td>Dockerfile ({String(container_files.dockerfile)}), Compose ({String(container_files.docker_compose)}), render.yaml ({String(container_files.render_yaml)}), .env.example ({String(container_files.env_example)})</td></tr>
               </tbody>
             </table>
           </div>
@@ -46,14 +46,14 @@ export function CloudOpsScreen() {
           <div className="table-wrap">
             <table>
               <thead>
-                <tr><th>ID</th><th>Customer</th><th>Tier / Contract</th><th>Prob</th><th>Risk</th></tr>
+                <tr><th>ID</th><th>Customer_ID</th><th>Segment / Region</th><th>Prob</th><th>Risk</th></tr>
               </thead>
               <tbody>
                 {predictions.map((p) => (
                   <tr key={p.id}>
                     <td className="nowrap">#{p.id}</td>
-                    <td className="nowrap"><strong>{p.customer_id}</strong></td>
-                    <td>{p.subscription_tier} / {p.contract_type}</td>
+                    <td className="nowrap"><strong>{p.Customer_ID}</strong></td>
+                    <td>{p.Customer_Segment} / {p.Region}</td>
                     <td className="nowrap">{(p.churn_probability * 100).toFixed(1)}%</td>
                     <td className="nowrap"><StatusPill variant={p.risk_tier}>{p.risk_tier}</StatusPill></td>
                   </tr>
