@@ -15,12 +15,21 @@ _MODEL_CACHE: dict | None = None
 
 
 def load_model_bundle(model_path: Path | None = None, force_reload: bool = False) -> dict:
-    """Load and cache the trained sklearn pipeline bundle."""
+    """Load and cache the trained sklearn pipeline bundle, rebuilding if version-incompatible."""
     global _MODEL_CACHE
     target = model_path or settings.model_path
     if _MODEL_CACHE is None or force_reload:
-        if not target.exists():
+        if target.exists():
+            try:
+                _MODEL_CACHE = joblib.load(target)
+                return _MODEL_CACHE
+            except Exception:
+                pass
+        if not settings.data_path.exists():
             raise FileNotFoundError(f"Trained model artefact not found at {target}")
+        from src.train import train_and_evaluate
+
+        train_and_evaluate(data_path=settings.data_path, model_path=target, outputs_dir=settings.outputs_dir)
         _MODEL_CACHE = joblib.load(target)
     return _MODEL_CACHE
 

@@ -24,13 +24,13 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src/ ./src/
 COPY app/ ./app/
-COPY models/ ./models/
-COPY outputs/ ./outputs/
+COPY outputs/test_report.txt ./outputs/test_report.txt
 COPY docs/architecture_diagram.png ./docs/architecture_diagram.png
 COPY data/customertech_churn.csv ./data/customertech_churn.csv
 COPY --from=frontend-builder /build/dist ./frontend/dist
 
-RUN useradd --create-home appuser && chown -R appuser:appuser /app
+RUN MPLCONFIGDIR=/tmp/mpl python -m src.eda && MPLCONFIGDIR=/tmp/mpl python -m src.train \
+    && useradd --create-home appuser && chown -R appuser:appuser /app
 USER appuser
 
 EXPOSE 8000
