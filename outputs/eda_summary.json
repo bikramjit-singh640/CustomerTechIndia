@@ -1,0 +1,288 @@
+{
+  "total_customers": 1500,
+  "churned_customers": 439,
+  "retained_customers": 1061,
+  "overall_churn_rate_pct": 29.27,
+  "retention_rate_pct": 70.73,
+  "avg_monthly_charges_inr": 1194.74,
+  "monthly_revenue_at_risk_inr": 506629.22,
+  "duplicate_rows": 0,
+  "duplicate_customer_ids": 0,
+  "missing_values": {
+    "total_charges_inr": 37,
+    "avg_weekly_logins": 22
+  },
+  "dtypes": {
+    "customer_id": "object",
+    "region": "object",
+    "age_group": "object",
+    "subscription_tier": "object",
+    "contract_type": "object",
+    "tenure_months": "int64",
+    "payment_method": "object",
+    "auto_renewal": "object",
+    "monthly_charges_inr": "float64",
+    "total_charges_inr": "float64",
+    "support_tickets_90d": "int64",
+    "avg_weekly_logins": "float64",
+    "days_since_last_login": "int64",
+    "exit_survey_sent": "object",
+    "churned": "int64"
+  },
+  "segments": {
+    "contract_type": [
+      {
+        "segment": "Month-to-Month",
+        "total_customers": 812,
+        "churned_customers": 403,
+        "churn_rate_pct": 49.63
+      },
+      {
+        "segment": "One Year",
+        "total_customers": 417,
+        "churned_customers": 28,
+        "churn_rate_pct": 6.71
+      },
+      {
+        "segment": "Two Year",
+        "total_customers": 271,
+        "churned_customers": 8,
+        "churn_rate_pct": 2.95
+      }
+    ],
+    "subscription_tier": [
+      {
+        "segment": "Basic",
+        "total_customers": 611,
+        "churned_customers": 183,
+        "churn_rate_pct": 29.95
+      },
+      {
+        "segment": "Premium",
+        "total_customers": 325,
+        "churned_customers": 81,
+        "churn_rate_pct": 24.92
+      },
+      {
+        "segment": "Standard",
+        "total_customers": 564,
+        "churned_customers": 175,
+        "churn_rate_pct": 31.03
+      }
+    ],
+    "payment_method": [
+      {
+        "segment": "Auto-Debit Card",
+        "total_customers": 432,
+        "churned_customers": 116,
+        "churn_rate_pct": 26.85
+      },
+      {
+        "segment": "Manual Invoice",
+        "total_customers": 256,
+        "churned_customers": 98,
+        "churn_rate_pct": 38.28
+      },
+      {
+        "segment": "Net Banking",
+        "total_customers": 272,
+        "churned_customers": 77,
+        "churn_rate_pct": 28.31
+      },
+      {
+        "segment": "UPI",
+        "total_customers": 540,
+        "churned_customers": 148,
+        "churn_rate_pct": 27.41
+      }
+    ],
+    "auto_renewal": [
+      {
+        "segment": "No",
+        "total_customers": 495,
+        "churned_customers": 216,
+        "churn_rate_pct": 43.64
+      },
+      {
+        "segment": "Yes",
+        "total_customers": 1005,
+        "churned_customers": 223,
+        "churn_rate_pct": 22.19
+      }
+    ],
+    "tenure_band": [
+      {
+        "segment": "0-6m",
+        "total_customers": 171,
+        "churned_customers": 107,
+        "churn_rate_pct": 62.57
+      },
+      {
+        "segment": "7-12m",
+        "total_customers": 220,
+        "churned_customers": 93,
+        "churn_rate_pct": 42.27
+      },
+      {
+        "segment": "13-24m",
+        "total_customers": 460,
+        "churned_customers": 165,
+        "churn_rate_pct": 35.87
+      },
+      {
+        "segment": "25m+",
+        "total_customers": 649,
+        "churned_customers": 74,
+        "churn_rate_pct": 11.4
+      }
+    ],
+    "ticket_band": [
+      {
+        "segment": "0 Tickets",
+        "total_customers": 341,
+        "churned_customers": 38,
+        "churn_rate_pct": 11.14
+      },
+      {
+        "segment": "1-2 Tickets",
+        "total_customers": 820,
+        "churned_customers": 226,
+        "churn_rate_pct": 27.56
+      },
+      {
+        "segment": "3+ Tickets",
+        "total_customers": 339,
+        "churned_customers": 175,
+        "churn_rate_pct": 51.62
+      }
+    ],
+    "region": [
+      {
+        "segment": "East",
+        "total_customers": 265,
+        "churned_customers": 85,
+        "churn_rate_pct": 32.08
+      },
+      {
+        "segment": "North",
+        "total_customers": 421,
+        "churned_customers": 125,
+        "churn_rate_pct": 29.69
+      },
+      {
+        "segment": "South",
+        "total_customers": 449,
+        "churned_customers": 136,
+        "churn_rate_pct": 30.29
+      },
+      {
+        "segment": "West",
+        "total_customers": 365,
+        "churned_customers": 93,
+        "churn_rate_pct": 25.48
+      }
+    ]
+  },
+  "cohort_matrix": [
+    {
+      "tenure_band": "0-6m",
+      "contract_type": "Month-to-Month",
+      "total_customers": 166,
+      "churned_customers": 106,
+      "churn_rate_pct": 63.86,
+      "monthly_revenue_inr": 213353.82
+    },
+    {
+      "tenure_band": "0-6m",
+      "contract_type": "One Year",
+      "total_customers": 5,
+      "churned_customers": 1,
+      "churn_rate_pct": 20.0,
+      "monthly_revenue_inr": 5064.78
+    },
+    {
+      "tenure_band": "0-6m",
+      "contract_type": "Two Year",
+      "total_customers": 0,
+      "churned_customers": 0,
+      "churn_rate_pct": 0.0,
+      "monthly_revenue_inr": 0.0
+    },
+    {
+      "tenure_band": "7-12m",
+      "contract_type": "Month-to-Month",
+      "total_customers": 177,
+      "churned_customers": 87,
+      "churn_rate_pct": 49.15,
+      "monthly_revenue_inr": 218784.45
+    },
+    {
+      "tenure_band": "7-12m",
+      "contract_type": "One Year",
+      "total_customers": 43,
+      "churned_customers": 6,
+      "churn_rate_pct": 13.95,
+      "monthly_revenue_inr": 54068.23
+    },
+    {
+      "tenure_band": "7-12m",
+      "contract_type": "Two Year",
+      "total_customers": 0,
+      "churned_customers": 0,
+      "churn_rate_pct": 0.0,
+      "monthly_revenue_inr": 0.0
+    },
+    {
+      "tenure_band": "13-24m",
+      "contract_type": "Month-to-Month",
+      "total_customers": 320,
+      "churned_customers": 155,
+      "churn_rate_pct": 48.44,
+      "monthly_revenue_inr": 378084.64
+    },
+    {
+      "tenure_band": "13-24m",
+      "contract_type": "One Year",
+      "total_customers": 99,
+      "churned_customers": 6,
+      "churn_rate_pct": 6.06,
+      "monthly_revenue_inr": 129772.47
+    },
+    {
+      "tenure_band": "13-24m",
+      "contract_type": "Two Year",
+      "total_customers": 41,
+      "churned_customers": 4,
+      "churn_rate_pct": 9.76,
+      "monthly_revenue_inr": 48534.46
+    },
+    {
+      "tenure_band": "25m+",
+      "contract_type": "Month-to-Month",
+      "total_customers": 149,
+      "churned_customers": 55,
+      "churn_rate_pct": 36.91,
+      "monthly_revenue_inr": 163386.82
+    },
+    {
+      "tenure_band": "25m+",
+      "contract_type": "One Year",
+      "total_customers": 270,
+      "churned_customers": 15,
+      "churn_rate_pct": 5.56,
+      "monthly_revenue_inr": 319984.45
+    },
+    {
+      "tenure_band": "25m+",
+      "contract_type": "Two Year",
+      "total_customers": 230,
+      "churned_customers": 4,
+      "churn_rate_pct": 1.74,
+      "monthly_revenue_inr": 261077.72
+    }
+  ],
+  "charts": [
+    "/Users/personal/Desktop/Project Major/outputs/eda_contract_churn.png",
+    "/Users/personal/Desktop/Project Major/outputs/eda_engagement_churn.png"
+  ]
+}

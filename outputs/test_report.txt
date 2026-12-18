@@ -1,0 +1,19 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.9.6, pytest-8.4.2, pluggy-1.6.0 -- /Users/personal/Desktop/Project Major/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /Users/personal/Desktop/Project Major
+plugins: anyio-4.12.1
+collecting ... collected 10 items
+
+tests/test_platform.py::test_01_health_endpoint_ok PASSED                [ 10%]
+tests/test_platform.py::test_02_analytics_and_cohorts_endpoints PASSED   [ 20%]
+tests/test_platform.py::test_03_high_risk_customer_prediction_and_retention_actions PASSED [ 30%]
+tests/test_platform.py::test_04_low_risk_loyal_customer_prediction PASSED [ 40%]
+tests/test_platform.py::test_05_invalid_input_rejected_with_422 PASSED   [ 50%]
+tests/test_platform.py::test_06_customers_filtered_pagination_and_audit_log PASSED [ 60%]
+tests/test_platform.py::test_07_leakage_columns_excluded_from_model_matrix PASSED [ 70%]
+tests/test_platform.py::test_08_batch_json_and_csv_scoring PASSED        [ 80%]
+tests/test_platform.py::test_09_retention_campaigns_workflow_crud PASSED [ 90%]
+tests/test_platform.py::test_10_ops_status_masks_secrets_and_serves_ui PASSED [100%]
+
+============================== 10 passed in 3.93s ==============================

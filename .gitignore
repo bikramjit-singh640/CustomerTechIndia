@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+data/retention.db
+
+# Node / React
+frontend/node_modules/
+frontend/dist/
+
+# Workbook template (keep only completed workbook)
+BCA-S6-MAJOR-AI-001_Workbook_Template.docx
+
+# OS & Temp
+.DS_Store
+*.log
